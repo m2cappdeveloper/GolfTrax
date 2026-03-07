@@ -11,7 +11,6 @@ struct CourseFormView: View {
     @State private var city: String = ""
     @State private var state: String = ""
     @State private var country: String = ""
-    @State private var isSimulatorCourse: Bool = false
     @State private var isEighteenHoles: Bool = true
     @State private var frontNinePar: Int = 36
     @State private var backNinePar: Int = 36
@@ -27,7 +26,6 @@ struct CourseFormView: View {
             Form {
                 Section("Course Info") {
                     TextField("Course Name", text: $name)
-                    Toggle("Simulator Course", isOn: $isSimulatorCourse)
 
                     if !isEditing {
                         Picker("Holes", selection: $isEighteenHoles) {
@@ -83,7 +81,6 @@ struct CourseFormView: View {
                     city = course.city
                     state = course.state
                     country = course.country
-                    isSimulatorCourse = course.isSimulatorCourse
                     isEighteenHoles = course.setCount == 2
                     let sorted = course.sortedNineHoleSets
                     if let front = sorted.first { frontNinePar = front.par }
@@ -102,14 +99,12 @@ struct CourseFormView: View {
             course.city = city
             course.state = state
             course.country = country
-            course.isSimulatorCourse = isSimulatorCourse
         } else {
             let newCourse = Course(
                 name: trimmedName,
                 city: city,
                 state: state,
-                country: country,
-                isSimulatorCourse: isSimulatorCourse
+                country: country
             )
             modelContext.insert(newCourse)
 

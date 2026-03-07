@@ -8,7 +8,6 @@ final class Course {
     var city: String
     var state: String
     var country: String
-    var isSimulatorCourse: Bool
     var isUserCreated: Bool
     var externalID: String?
 
@@ -26,7 +25,6 @@ final class Course {
         city: String = "",
         state: String = "",
         country: String = "",
-        isSimulatorCourse: Bool = false,
         isUserCreated: Bool = false
     ) {
         self.id = UUID()
@@ -34,7 +32,6 @@ final class Course {
         self.city = city
         self.state = state
         self.country = country
-        self.isSimulatorCourse = isSimulatorCourse
         self.isUserCreated = isUserCreated
         self.tees = []
         self.rounds = []

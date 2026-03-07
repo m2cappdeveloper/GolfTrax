@@ -12,6 +12,7 @@ final class Round {
     var isSimulatorRound: Bool
     var notes: String
     var roundType: RoundType = RoundType.eighteenHoles
+    var weatherConditions: [String]
 
     var course: Course?
     var tee: Tee?
@@ -35,10 +36,15 @@ final class Round {
         self.roundType = roundType
         self.playedNineHoleSetIDs = playedNineHoleSetIDs
         self.isSimulatorRound = isSimulatorRound
+        self.weatherConditions = []
         self.notes = ""
         self.course = course
         self.tee = tee
         self.isShared = false
+    }
+
+    var weather: [WeatherCondition] {
+        weatherConditions.compactMap { WeatherCondition(rawValue: $0) }
     }
 
     var playedNineHoleSets: [NineHoleSet] {

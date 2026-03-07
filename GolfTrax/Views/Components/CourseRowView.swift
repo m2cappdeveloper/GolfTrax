@@ -6,16 +6,8 @@ struct CourseRowView: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(course.name)
-                        .font(.headline)
-
-                    if course.isSimulatorCourse {
-                        Image(systemName: "desktopcomputer")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Text(course.name)
+                    .font(.headline)
 
                 if !course.location.isEmpty {
                     Text(course.location)

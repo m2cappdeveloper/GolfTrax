@@ -42,6 +42,25 @@ struct RoundDetailView: View {
                 LabeledContent("Date") {
                     Text(round.date, style: .date)
                 }
+                if round.isSimulatorRound {
+                    Label("Simulator Round", systemImage: "desktopcomputer")
+                }
+            }
+
+            if !round.weather.isEmpty {
+                Section("Weather") {
+                    HStack(spacing: 16) {
+                        ForEach(round.weather) { condition in
+                            VStack(spacing: 2) {
+                                Image(systemName: condition.symbol)
+                                    .font(.title3)
+                                Text(condition.label)
+                                    .font(.caption2)
+                            }
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
 
             if round.totalPutts != nil || round.mulligans != nil {

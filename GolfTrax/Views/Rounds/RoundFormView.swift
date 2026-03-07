@@ -16,6 +16,8 @@ struct RoundFormView: View {
     @State private var trackPutts: Bool = false
     @State private var mulligans: Int = 0
     @State private var trackMulligans: Bool = false
+    @State private var isSimulatorRound: Bool = false
+    @State private var selectedWeather: Set<WeatherCondition> = []
     @State private var notes: String = ""
 
     private var roundType: RoundType {
@@ -108,6 +110,22 @@ struct RoundFormView: View {
                     }
                 }
 
+                Section("Conditions") {
+                    Toggle("Simulator Round", isOn: $isSimulatorRound)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Weather")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 70))], spacing: 10) {
+                            ForEach(WeatherCondition.allCases) { condition in
+                                weatherButton(condition)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
                 Section("Notes") {
                     TextField("Add notes...", text: $notes, axis: .vertical)
                         .lineLimit(3...6)
@@ -137,6 +155,35 @@ struct RoundFormView: View {
             .onChange(of: playFront) { updateScoreDefaults() }
             .onChange(of: playBack) { updateScoreDefaults() }
         }
+    }
+
+    @ViewBuilder
+    private func weatherButton(_ condition: WeatherCondition) -> some View {
+        let isSelected = selectedWeather.contains(condition)
+        Button {
+            if isSelected {
+                selectedWeather.remove(condition)
+            } else {
+                selectedWeather.insert(condition)
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: condition.symbol)
+                    .font(.title3)
+                Text(condition.label)
+                    .font(.caption2)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(isSelected ? Color.accentColor.opacity(0.15) : Color(.systemGray6))
+            .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -171,11 +218,12 @@ struct RoundFormView: View {
             totalScore: totalScore,
             roundType: roundType,
             playedNineHoleSetIDs: selectedSetIDs,
-            isSimulatorRound: course.isSimulatorCourse
+            isSimulatorRound: isSimulatorRound
         )
         round.date = date
         round.totalPutts = trackPutts ? totalPutts : nil
         round.mulligans = trackMulligans ? mulligans : nil
+        round.weatherConditions = selectedWeather.map(\.rawValue)
         round.notes = notes
 
         modelContext.insert(round)

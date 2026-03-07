@@ -21,9 +21,6 @@ struct CourseDetailView: View {
                 if !course.location.isEmpty {
                     LabeledContent("Location", value: course.location)
                 }
-                if course.isSimulatorCourse {
-                    Label("Simulator Course", systemImage: "desktopcomputer")
-                }
             }
 
             Section("Nine-Hole Sets") {
