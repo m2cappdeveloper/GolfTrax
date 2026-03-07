@@ -1,22 +1,27 @@
 import Foundation
 
 enum RoundType: String, Codable, CaseIterable {
-    case front9
-    case back9
-    case full18
+    case nineHoles
+    case eighteenHoles
 
     var displayName: String {
         switch self {
-        case .front9: return "Front 9"
-        case .back9: return "Back 9"
-        case .full18: return "Full 18"
+        case .nineHoles: return "9 Holes"
+        case .eighteenHoles: return "18 Holes"
         }
     }
 
     var holeCount: Int {
         switch self {
-        case .front9, .back9: return 9
-        case .full18: return 18
+        case .nineHoles: return 9
+        case .eighteenHoles: return 18
+        }
+    }
+
+    var setCount: Int {
+        switch self {
+        case .nineHoles: return 1
+        case .eighteenHoles: return 2
         }
     }
 }

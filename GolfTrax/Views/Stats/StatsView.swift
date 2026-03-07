@@ -5,7 +5,7 @@ struct StatsView: View {
     @Query private var rounds: [Round]
 
     private var full18Rounds: [Round] {
-        rounds.filter { $0.roundType == .full18 }
+        rounds.filter { $0.roundType == .eighteenHoles }
     }
 
     private var totalRoundsPlayed: Int {

@@ -7,16 +7,37 @@ struct CourseDetailView: View {
 
     @State private var showEditCourse = false
     @State private var showAddTee = false
+    @State private var selectedNineHoleSet: NineHoleSet?
 
     var body: some View {
         List {
             Section("Info") {
-                LabeledContent("Holes", value: "\(course.numberOfHoles)")
+                let count = course.setCount
+                LabeledContent("Holes") {
+                    Text("\(course.numberOfHoles) (\(count) \(count == 1 ? "nine" : "nines"))")
+                }
+                LabeledContent("Par", value: "\(course.totalPar)")
                 if !course.location.isEmpty {
                     LabeledContent("Location", value: course.location)
                 }
                 if course.isSimulatorCourse {
                     Label("Simulator Course", systemImage: "desktopcomputer")
+                }
+            }
+
+            Section("Nine-Hole Sets") {
+                ForEach(course.sortedNineHoleSets) { set in
+                    Button {
+                        selectedNineHoleSet = set
+                    } label: {
+                        HStack {
+                            Text(nineHoleSetLabel(set))
+                            Spacer()
+                            Text("Par \(set.par)")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(.primary)
                 }
             }
 
@@ -29,16 +50,25 @@ struct CourseDetailView: View {
                         NavigationLink {
                             TeeFormView(course: course, tee: tee)
                         } label: {
-                            HStack {
-                                TeeColorIndicator(hexColor: tee.color)
-                                Text(tee.name)
-                                Spacer()
-                                Text("\(tee.totalPar) par")
-                                    .foregroundStyle(.secondary)
-                                Text("·")
-                                    .foregroundStyle(.secondary)
-                                Text("\(tee.totalYardage) yds")
-                                    .foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    TeeColorIndicator(hexColor: tee.color)
+                                    Text(tee.name)
+                                    Spacer()
+                                    Text("\(tee.totalYardage) yds")
+                                        .foregroundStyle(.secondary)
+                                }
+                                if course.setCount > 1 {
+                                    HStack(spacing: 12) {
+                                        ForEach(course.sortedNineHoleSets) { set in
+                                            let label = nineHoleSetLabel(set)
+                                            let yds = tee.yardage(for: set) ?? 0
+                                            Text("\(label): \(yds)")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -76,10 +106,20 @@ struct CourseDetailView: View {
         .sheet(isPresented: $showAddTee) {
             TeeFormView(course: course)
         }
+        .sheet(item: $selectedNineHoleSet) { set in
+            NineHoleSetFormView(
+                nineHoleSet: set,
+                allowNameEdit: course.setCount >= 3
+            )
+        }
     }
 
     private var recentRounds: [Round] {
         course.rounds.sorted { $0.date > $1.date }
+    }
+
+    private func nineHoleSetLabel(_ set: NineHoleSet) -> String {
+        set.name.isEmpty ? "Nine \(set.sortOrder + 1)" : set.name
     }
 
     private func deleteTees(at offsets: IndexSet) {

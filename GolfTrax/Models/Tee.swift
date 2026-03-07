@@ -8,37 +8,35 @@ final class Tee {
     var color: String
     var courseRating: Double?
     var slopeRating: Int?
-    var totalPar: Int
-    var totalYardage: Int
-    var front9Par: Int?
-    var back9Par: Int?
-    var front9Yardage: Int?
-    var back9Yardage: Int?
 
     var course: Course?
+
+    @Relationship(deleteRule: .cascade, inverse: \TeeYardage.tee)
+    var teeYardages: [TeeYardage]
 
     init(
         name: String,
         color: String = "#FFFFFF",
-        totalPar: Int,
-        totalYardage: Int,
         courseRating: Double? = nil,
-        slopeRating: Int? = nil,
-        front9Par: Int? = nil,
-        back9Par: Int? = nil,
-        front9Yardage: Int? = nil,
-        back9Yardage: Int? = nil
+        slopeRating: Int? = nil
     ) {
         self.id = UUID()
         self.name = name
         self.color = color
-        self.totalPar = totalPar
-        self.totalYardage = totalYardage
         self.courseRating = courseRating
         self.slopeRating = slopeRating
-        self.front9Par = front9Par
-        self.back9Par = back9Par
-        self.front9Yardage = front9Yardage
-        self.back9Yardage = back9Yardage
+        self.teeYardages = []
+    }
+
+    var totalYardage: Int {
+        teeYardages.reduce(0) { $0 + $1.yardage }
+    }
+
+    var totalPar: Int {
+        course?.totalPar ?? 0
+    }
+
+    func yardage(for nineHoleSet: NineHoleSet) -> Int? {
+        teeYardages.first { $0.nineHoleSet?.id == nineHoleSet.id }?.yardage
     }
 }

@@ -33,6 +33,12 @@ struct RoundDetailView: View {
                     }
                 }
                 LabeledContent("Type", value: round.roundType.displayName)
+                if !round.playedNineHoleSets.isEmpty {
+                    let names = round.playedNineHoleSets.map {
+                        $0.name.isEmpty ? "Nine \($0.sortOrder + 1)" : $0.name
+                    }.joined(separator: " + ")
+                    LabeledContent("Nines Played", value: names)
+                }
                 LabeledContent("Date") {
                     Text(round.date, style: .date)
                 }

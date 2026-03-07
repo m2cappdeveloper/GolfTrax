@@ -10,9 +10,11 @@ struct CourseFormView: View {
     @State private var name: String = ""
     @State private var city: String = ""
     @State private var state: String = ""
-    @State private var country: String = "USA"
-    @State private var numberOfHoles: Int = 18
+    @State private var country: String = ""
     @State private var isSimulatorCourse: Bool = false
+    @State private var isEighteenHoles: Bool = true
+    @State private var frontNinePar: Int = 36
+    @State private var backNinePar: Int = 36
 
     private var isEditing: Bool { course != nil }
 
@@ -26,16 +28,41 @@ struct CourseFormView: View {
                 Section("Course Info") {
                     TextField("Course Name", text: $name)
                     Toggle("Simulator Course", isOn: $isSimulatorCourse)
-                    Picker("Holes", selection: $numberOfHoles) {
-                        Text("9").tag(9)
-                        Text("18").tag(18)
+
+                    if !isEditing {
+                        Picker("Holes", selection: $isEighteenHoles) {
+                            Text("9 Holes").tag(false)
+                            Text("18 Holes").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                    } else {
+                        LabeledContent("Holes", value: "\(course?.numberOfHoles ?? 0)")
                     }
-                    .pickerStyle(.segmented)
+                }
+
+                Section("Par") {
+                    if isEditing {
+                        // Show existing nines with current par
+                        ForEach(course?.sortedNineHoleSets ?? []) { set in
+                            LabeledContent(
+                                set.name.isEmpty ? "Par" : "\(set.name) 9 Par",
+                                value: "\(set.par)"
+                            )
+                        }
+                        LabeledContent("Total Par", value: "\(course?.totalPar ?? 0)")
+                    } else {
+                        Stepper("Front 9 Par: \(frontNinePar)", value: $frontNinePar, in: 27...45)
+                        if isEighteenHoles {
+                            Stepper("Back 9 Par: \(backNinePar)", value: $backNinePar, in: 27...45)
+                            LabeledContent("Total Par", value: "\(frontNinePar + backNinePar)")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
 
                 Section("Location") {
                     TextField("City", text: $city)
-                    TextField("State", text: $state)
+                    TextField("State / Province", text: $state)
                     TextField("Country", text: $country)
                 }
             }
@@ -56,8 +83,11 @@ struct CourseFormView: View {
                     city = course.city
                     state = course.state
                     country = course.country
-                    numberOfHoles = course.numberOfHoles
                     isSimulatorCourse = course.isSimulatorCourse
+                    isEighteenHoles = course.setCount == 2
+                    let sorted = course.sortedNineHoleSets
+                    if let front = sorted.first { frontNinePar = front.par }
+                    if sorted.count > 1 { backNinePar = sorted[1].par }
                 }
             }
         }
@@ -72,7 +102,6 @@ struct CourseFormView: View {
             course.city = city
             course.state = state
             course.country = country
-            course.numberOfHoles = numberOfHoles
             course.isSimulatorCourse = isSimulatorCourse
         } else {
             let newCourse = Course(
@@ -80,10 +109,19 @@ struct CourseFormView: View {
                 city: city,
                 state: state,
                 country: country,
-                numberOfHoles: numberOfHoles,
                 isSimulatorCourse: isSimulatorCourse
             )
             modelContext.insert(newCourse)
+
+            let front = NineHoleSet(name: "Front", sortOrder: 0, par: frontNinePar)
+            front.course = newCourse
+            newCourse.nineHoleSets.append(front)
+
+            if isEighteenHoles {
+                let back = NineHoleSet(name: "Back", sortOrder: 1, par: backNinePar)
+                back.course = newCourse
+                newCourse.nineHoleSets.append(back)
+            }
         }
         dismiss()
     }

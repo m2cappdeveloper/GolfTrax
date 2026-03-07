@@ -11,10 +11,12 @@ final class Round {
     var mulligans: Int?
     var isSimulatorRound: Bool
     var notes: String
-    var roundType: RoundType = RoundType.full18
+    var roundType: RoundType = RoundType.eighteenHoles
 
     var course: Course?
     var tee: Tee?
+
+    var playedNineHoleSetIDs: [String]
 
     var externalID: String?
     var isShared: Bool
@@ -23,13 +25,15 @@ final class Round {
         course: Course,
         tee: Tee,
         totalScore: Int,
-        roundType: RoundType = .full18,
+        roundType: RoundType = .eighteenHoles,
+        playedNineHoleSetIDs: [String] = [],
         isSimulatorRound: Bool = false
     ) {
         self.id = UUID()
         self.date = Date()
         self.totalScore = totalScore
         self.roundType = roundType
+        self.playedNineHoleSetIDs = playedNineHoleSetIDs
         self.isSimulatorRound = isSimulatorRound
         self.notes = ""
         self.course = course
@@ -37,22 +41,21 @@ final class Round {
         self.isShared = false
     }
 
-    var scoreRelativeToPar: Int? {
-        guard let tee else { return nil }
-        switch roundType {
-        case .front9:
-            if let front9Par = tee.front9Par {
-                return totalScore - front9Par
-            }
-            return totalScore - tee.totalPar / 2
-        case .back9:
-            if let back9Par = tee.back9Par {
-                return totalScore - back9Par
-            }
-            return totalScore - tee.totalPar / 2
-        case .full18:
-            return totalScore - tee.totalPar
+    var playedNineHoleSets: [NineHoleSet] {
+        guard let course else { return [] }
+        return playedNineHoleSetIDs.compactMap { idString in
+            course.nineHoleSets.first { $0.id.uuidString == idString }
         }
+    }
+
+    var parForRound: Int {
+        playedNineHoleSets.reduce(0) { $0 + $1.par }
+    }
+
+    var scoreRelativeToPar: Int? {
+        let par = parForRound
+        guard par > 0 else { return nil }
+        return totalScore - par
     }
 
     var scoreRelativeToParDisplay: String {

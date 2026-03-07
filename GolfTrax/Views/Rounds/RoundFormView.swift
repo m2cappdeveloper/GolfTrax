@@ -8,7 +8,8 @@ struct RoundFormView: View {
 
     @State private var selectedCourse: Course?
     @State private var selectedTee: Tee?
-    @State private var roundType: RoundType = .full18
+    @State private var roundType: RoundType = .eighteenHoles
+    @State private var selectedSetIDs: Set<UUID> = []
     @State private var date = Date()
     @State private var totalScore: Int = 72
     @State private var totalPutts: Int = 36
@@ -16,6 +17,26 @@ struct RoundFormView: View {
     @State private var mulligans: Int = 0
     @State private var trackMulligans: Bool = false
     @State private var notes: String = ""
+
+    private var availableRoundTypes: [RoundType] {
+        guard let course = selectedCourse else { return [.eighteenHoles] }
+        if course.setCount == 1 { return [.nineHoles] }
+        return [.nineHoles, .eighteenHoles]
+    }
+
+    private var parForSelectedSets: Int {
+        guard let course = selectedCourse else { return 72 }
+        return course.nineHoleSets
+            .filter { selectedSetIDs.contains($0.id) }
+            .reduce(0) { $0 + $1.par }
+    }
+
+    private var canSave: Bool {
+        selectedCourse != nil
+            && selectedTee != nil
+            && !selectedSetIDs.isEmpty
+            && selectedSetIDs.count == roundType.setCount
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,7 +64,7 @@ struct RoundFormView: View {
                                 ForEach(course.tees.sorted(by: { $0.totalYardage > $1.totalYardage })) { tee in
                                     HStack {
                                         Text(tee.name)
-                                        Text("(\(tee.totalPar) par)")
+                                        Text("(\(tee.totalYardage) yds)")
                                             .foregroundStyle(.secondary)
                                     }
                                     .tag(tee as Tee?)
@@ -55,15 +76,34 @@ struct RoundFormView: View {
                         }
                     }
 
-                    Section("Round Details") {
-                        Picker("Type", selection: $roundType) {
-                            ForEach(RoundType.allCases, id: \.self) { type in
-                                Text(type.displayName).tag(type)
+                    if let course = selectedCourse {
+                        Section("Round Details") {
+                            if availableRoundTypes.count > 1 {
+                                Picker("Type", selection: $roundType) {
+                                    ForEach(availableRoundTypes, id: \.self) { type in
+                                        Text(type.displayName).tag(type)
+                                    }
+                                }
+                                .pickerStyle(.segmented)
+                            } else {
+                                LabeledContent("Type", value: roundType.displayName)
                             }
-                        }
-                        .pickerStyle(.segmented)
 
-                        DatePicker("Date", selection: $date, displayedComponents: .date)
+                            // For 18-hole courses playing 9, let them pick front or back
+                            if course.setCount == 2 && roundType == .nineHoles {
+                                Picker("Which Nine?", selection: Binding(
+                                    get: { selectedSetIDs.first },
+                                    set: { if let id = $0 { selectedSetIDs = [id] } }
+                                )) {
+                                    ForEach(course.sortedNineHoleSets) { set in
+                                        Text("\(set.name) 9 (Par \(set.par))").tag(set.id as UUID?)
+                                    }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+
+                            DatePicker("Date", selection: $date, displayedComponents: .date)
+                        }
                     }
 
                     Section("Score") {
@@ -94,50 +134,53 @@ struct RoundFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(selectedCourse == nil || selectedTee == nil)
+                        .disabled(!canSave)
                 }
             }
             .onChange(of: selectedCourse) {
                 selectedTee = nil
-                if let tee = selectedCourse?.tees.first {
+                selectedSetIDs = []
+                guard let course = selectedCourse else { return }
+
+                if course.setCount == 1 {
+                    roundType = .nineHoles
+                    selectedSetIDs = Set(course.nineHoleSets.map(\.id))
+                } else {
+                    roundType = .eighteenHoles
+                    selectedSetIDs = Set(course.nineHoleSets.map(\.id))
+                }
+
+                if let tee = course.tees.sorted(by: { $0.totalYardage > $1.totalYardage }).first {
                     selectedTee = tee
-                    totalScore = tee.totalPar
                 }
-            }
-            .onChange(of: selectedTee) {
-                if let tee = selectedTee {
-                    totalScore = parForCurrentRoundType(tee: tee)
-                    totalPutts = roundType == .full18 ? 36 : 18
-                }
+                totalScore = parForSelectedSets
+                totalPutts = roundType.setCount * 18
             }
             .onChange(of: roundType) {
-                if let tee = selectedTee {
-                    totalScore = parForCurrentRoundType(tee: tee)
-                    totalPutts = roundType == .full18 ? 36 : 18
+                guard let course = selectedCourse else { return }
+                if roundType == .nineHoles {
+                    if let first = course.sortedNineHoleSets.first {
+                        selectedSetIDs = [first.id]
+                    }
+                } else {
+                    selectedSetIDs = Set(course.nineHoleSets.map(\.id))
                 }
+                totalScore = parForSelectedSets
+                totalPutts = roundType.setCount * 18
             }
-        }
-    }
-
-    private func parForCurrentRoundType(tee: Tee) -> Int {
-        switch roundType {
-        case .front9:
-            return tee.front9Par ?? tee.totalPar / 2
-        case .back9:
-            return tee.back9Par ?? tee.totalPar / 2
-        case .full18:
-            return tee.totalPar
         }
     }
 
     private func save() {
         guard let course = selectedCourse, let tee = selectedTee else { return }
+        guard !selectedSetIDs.isEmpty else { return }
 
         let round = Round(
             course: course,
             tee: tee,
             totalScore: totalScore,
             roundType: roundType,
+            playedNineHoleSetIDs: selectedSetIDs.map(\.uuidString),
             isSimulatorRound: course.isSimulatorCourse
         )
         round.date = date
