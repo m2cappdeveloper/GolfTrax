@@ -46,7 +46,7 @@ struct CourseDetailView: View {
                     Text("No tees added yet")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(course.tees.sorted(by: { $0.totalYardage > $1.totalYardage })) { tee in
+                    ForEach(course.tees.sorted(by: { $0.totalYardage < $1.totalYardage })) { tee in
                         NavigationLink {
                             TeeFormView(course: course, tee: tee)
                         } label: {
@@ -123,7 +123,7 @@ struct CourseDetailView: View {
     }
 
     private func deleteTees(at offsets: IndexSet) {
-        let sorted = course.tees.sorted { $0.totalYardage > $1.totalYardage }
+        let sorted = course.tees.sorted { $0.totalYardage < $1.totalYardage }
         for index in offsets {
             let tee = sorted[index]
             modelContext.delete(tee)
