@@ -9,9 +9,9 @@ struct TeeFormView: View {
 
     @State private var name: String = ""
     @State private var selectedColor: String = "#FFFFFF"
-    @State private var courseRating: String = ""
-    @State private var slopeRating: String = ""
     @State private var yardageStrings: [UUID: String] = [:]
+    @State private var courseRatings: [UUID: String] = [:]
+    @State private var slopeRatings: [UUID: String] = [:]
 
     private var isEditing: Bool { tee != nil }
 
@@ -57,11 +57,11 @@ struct TeeFormView: View {
                     }
                 }
 
-                Section("Yardage") {
-                    ForEach(course.sortedNineHoleSets) { set in
-                        let label = set.name.isEmpty ? "Yardage" : "\(set.name) 9"
+                ForEach(course.sortedNineHoleSets) { set in
+                    let label = set.name.isEmpty ? "Nine" : "\(set.name) 9"
+                    Section(label) {
                         HStack {
-                            Text(label)
+                            Text("Yardage")
                             Spacer()
                             TextField("0", text: Binding(
                                 get: { yardageStrings[set.id, default: ""] },
@@ -71,19 +71,37 @@ struct TeeFormView: View {
                             .multilineTextAlignment(.trailing)
                             .frame(width: 80)
                         }
-                    }
 
-                    if course.setCount > 1 {
-                        LabeledContent("Total", value: "\(totalYardage)")
-                            .foregroundStyle(.secondary)
+                        HStack {
+                            Text("Course Rating")
+                            Spacer()
+                            TextField("e.g. 35.2", text: Binding(
+                                get: { courseRatings[set.id, default: ""] },
+                                set: { courseRatings[set.id] = $0 }
+                            ))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 80)
+                        }
+
+                        HStack {
+                            Text("Slope Rating")
+                            Spacer()
+                            TextField("e.g. 125", text: Binding(
+                                get: { slopeRatings[set.id, default: ""] },
+                                set: { slopeRatings[set.id] = $0.filter(\.isNumber) }
+                            ))
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 80)
+                        }
                     }
                 }
 
-                Section("Ratings (Optional)") {
-                    TextField("Course Rating", text: $courseRating)
-                        .keyboardType(.decimalPad)
-                    TextField("Slope Rating", text: $slopeRating)
-                        .keyboardType(.numberPad)
+                if course.setCount > 1 {
+                    Section {
+                        LabeledContent("Total Yardage", value: "\(totalYardage)")
+                    }
                 }
             }
             .navigationTitle(isEditing ? "Edit Tee" : "Add Tee")
@@ -101,18 +119,18 @@ struct TeeFormView: View {
                 if let tee {
                     name = tee.name
                     selectedColor = tee.color
-                    if let cr = tee.courseRating { courseRating = String(cr) }
-                    if let sr = tee.slopeRating { slopeRating = String(sr) }
                     for ty in tee.teeYardages {
                         if let setID = ty.nineHoleSet?.id {
                             yardageStrings[setID] = String(ty.yardage)
+                            if let cr = ty.courseRating { courseRatings[setID] = String(cr) }
+                            if let sr = ty.slopeRating { slopeRatings[setID] = String(sr) }
                         }
                     }
                 }
                 for set in course.sortedNineHoleSets {
-                    if yardageStrings[set.id] == nil {
-                        yardageStrings[set.id] = ""
-                    }
+                    if yardageStrings[set.id] == nil { yardageStrings[set.id] = "" }
+                    if courseRatings[set.id] == nil { courseRatings[set.id] = "" }
+                    if slopeRatings[set.id] == nil { slopeRatings[set.id] = "" }
                 }
             }
         }
@@ -125,30 +143,29 @@ struct TeeFormView: View {
         if let tee {
             tee.name = trimmedName
             tee.color = selectedColor
-            tee.courseRating = Double(courseRating)
-            tee.slopeRating = Int(slopeRating)
             for set in course.sortedNineHoleSets {
                 let yardage = Int(yardageStrings[set.id] ?? "") ?? 0
+                let cr = Double(courseRatings[set.id] ?? "")
+                let sr = Int(slopeRatings[set.id] ?? "")
                 if let existing = tee.teeYardages.first(where: { $0.nineHoleSet?.id == set.id }) {
                     existing.yardage = yardage
+                    existing.courseRating = cr
+                    existing.slopeRating = sr
                 } else {
-                    let ty = TeeYardage(yardage: yardage)
+                    let ty = TeeYardage(yardage: yardage, courseRating: cr, slopeRating: sr)
                     ty.tee = tee
                     ty.nineHoleSet = set
                     tee.teeYardages.append(ty)
                 }
             }
         } else {
-            let newTee = Tee(
-                name: trimmedName,
-                color: selectedColor,
-                courseRating: Double(courseRating),
-                slopeRating: Int(slopeRating)
-            )
+            let newTee = Tee(name: trimmedName, color: selectedColor)
             newTee.course = course
             for set in course.sortedNineHoleSets {
                 let yardage = Int(yardageStrings[set.id] ?? "") ?? 0
-                let ty = TeeYardage(yardage: yardage)
+                let cr = Double(courseRatings[set.id] ?? "")
+                let sr = Int(slopeRatings[set.id] ?? "")
+                let ty = TeeYardage(yardage: yardage, courseRating: cr, slopeRating: sr)
                 ty.tee = newTee
                 ty.nineHoleSet = set
                 newTee.teeYardages.append(ty)

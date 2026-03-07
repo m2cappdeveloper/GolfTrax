@@ -7,6 +7,7 @@ struct CourseDetailView: View {
 
     @State private var showEditCourse = false
     @State private var showAddTee = false
+    @State private var showLogRound = false
     @State private var selectedNineHoleSet: NineHoleSet?
 
     var body: some View {
@@ -86,6 +87,18 @@ struct CourseDetailView: View {
                 }
             }
 
+            if !course.tees.isEmpty {
+                Section {
+                    Button {
+                        showLogRound = true
+                    } label: {
+                        Label("Log Round", systemImage: "plus.circle.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+
             if !recentRounds.isEmpty {
                 Section("Recent Rounds") {
                     ForEach(recentRounds.prefix(5)) { round in
@@ -105,6 +118,9 @@ struct CourseDetailView: View {
         }
         .sheet(isPresented: $showAddTee) {
             TeeFormView(course: course)
+        }
+        .sheet(isPresented: $showLogRound) {
+            RoundFormView(course: course)
         }
         .sheet(item: $selectedNineHoleSet) { set in
             NineHoleSetFormView(

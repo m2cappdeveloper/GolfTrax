@@ -4,7 +4,8 @@ import SwiftData
 struct RoundListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Round.date, order: .reverse) private var rounds: [Round]
-    @State private var showAddRound = false
+    @State private var showCoursePicker = false
+    @State private var selectedCourseForRound: Course?
 
     var body: some View {
         NavigationStack {
@@ -32,14 +33,20 @@ struct RoundListView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        showAddRound = true
+                        showCoursePicker = true
                     } label: {
                         Image(systemName: "plus")
                     }
                 }
             }
-            .sheet(isPresented: $showAddRound) {
-                RoundFormView()
+            .sheet(isPresented: $showCoursePicker) {
+                CoursePickerView { course in
+                    showCoursePicker = false
+                    selectedCourseForRound = course
+                }
+            }
+            .sheet(item: $selectedCourseForRound) { course in
+                RoundFormView(course: course)
             }
         }
     }

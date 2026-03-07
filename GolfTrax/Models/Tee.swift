@@ -6,8 +6,6 @@ final class Tee {
     var id: UUID
     var name: String
     var color: String
-    var courseRating: Double?
-    var slopeRating: Int?
 
     var course: Course?
 
@@ -16,15 +14,11 @@ final class Tee {
 
     init(
         name: String,
-        color: String = "#FFFFFF",
-        courseRating: Double? = nil,
-        slopeRating: Int? = nil
+        color: String = "#FFFFFF"
     ) {
         self.id = UUID()
         self.name = name
         self.color = color
-        self.courseRating = courseRating
-        self.slopeRating = slopeRating
         self.teeYardages = []
     }
 
@@ -38,5 +32,9 @@ final class Tee {
 
     func yardage(for nineHoleSet: NineHoleSet) -> Int? {
         teeYardages.first { $0.nineHoleSet?.id == nineHoleSet.id }?.yardage
+    }
+
+    func teeYardage(for nineHoleSet: NineHoleSet) -> TeeYardage? {
+        teeYardages.first { $0.nineHoleSet?.id == nineHoleSet.id }
     }
 }
