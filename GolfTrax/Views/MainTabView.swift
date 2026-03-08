@@ -24,5 +24,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView()
-        .modelContainer(for: [Course.self, Tee.self, Round.self, NineHoleSet.self, TeeYardage.self], inMemory: true)
+        .modelContainer(for: [Course.self, Tee.self, Round.self, NineHoleSet.self, TeeYardage.self, UserProfile.self, EarnedAchievement.self], inMemory: true)
 }

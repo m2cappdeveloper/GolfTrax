@@ -3,35 +3,20 @@ import SwiftData
 
 struct StatsView: View {
     @Query private var rounds: [Round]
+    @Query private var profiles: [UserProfile]
+    @Query(sort: \EarnedAchievement.dateEarned, order: .reverse)
+    private var achievements: [EarnedAchievement]
 
-    private var full18Rounds: [Round] {
-        rounds.filter { $0.roundType == .eighteenHoles }
-    }
+    @Environment(\.modelContext) private var modelContext
 
-    private var totalRoundsPlayed: Int {
-        rounds.count
-    }
+    @State private var showProfileSetup = false
 
-    private var averageScore: Double? {
-        let scores = full18Rounds.map(\.totalScore)
-        guard !scores.isEmpty else { return nil }
-        return Double(scores.reduce(0, +)) / Double(scores.count)
-    }
-
-    private var bestScore: Int? {
-        full18Rounds.map(\.totalScore).min()
-    }
-
-    private var averagePutts: Double? {
-        let putts = rounds.compactMap(\.totalPutts)
-        guard !putts.isEmpty else { return nil }
-        return Double(putts.reduce(0, +)) / Double(putts.count)
-    }
+    private var profile: UserProfile? { profiles.first }
 
     var body: some View {
         NavigationStack {
             Group {
-                if rounds.isEmpty {
+                if rounds.isEmpty && profile == nil {
                     ContentUnavailableView(
                         "No Stats Yet",
                         systemImage: "chart.bar",
@@ -39,35 +24,61 @@ struct StatsView: View {
                     )
                 } else {
                     List {
-                        Section("Overview") {
-                            LabeledContent("Total Rounds", value: "\(totalRoundsPlayed)")
-                        }
-
-                        Section("Full 18 Scores") {
-                            if let avg = averageScore {
-                                LabeledContent("Average Score", value: String(format: "%.1f", avg))
-                            }
-                            if let best = bestScore {
-                                LabeledContent("Best Score", value: "\(best)")
-                            }
-                            if full18Rounds.isEmpty {
-                                Text("No full 18-hole rounds yet")
-                                    .foregroundStyle(.secondary)
+                        if let profile {
+                            Section {
+                                ProfileHeaderView(profile: profile)
                             }
                         }
 
-                        Section("Putting") {
-                            if let avg = averagePutts {
-                                LabeledContent("Average Putts", value: String(format: "%.1f", avg))
-                            } else {
-                                Text("No putt data recorded")
-                                    .foregroundStyle(.secondary)
-                            }
+                        Section("Handicap") {
+                            HandicapSectionView(
+                                handicapIndex: GamificationService.handicapIndex(from: rounds),
+                                trend: GamificationService.handicapTrend(from: rounds)
+                            )
+                        }
+
+                        Section("Scoring") {
+                            ScoringStatsSection(
+                                averageScore: GamificationService.averageScore18(rounds: rounds),
+                                bestScore: GamificationService.bestScore18(rounds: rounds),
+                                recentScores: GamificationService.scoringTrend(rounds: rounds, last: 10)
+                            )
+                        }
+
+                        Section("Activity") {
+                            ActivityStatsSection(
+                                totalRounds: rounds.count,
+                                roundsThisMonth: GamificationService.roundsThisMonth(rounds: rounds),
+                                currentWeekStreak: GamificationService.currentWeekStreak(rounds: rounds),
+                                roundsPerMonthAvg: GamificationService.averageRoundsPerMonth(rounds: rounds),
+                                averagePuttsPerHole: GamificationService.averagePuttsPerHole(rounds: rounds)
+                            )
+                        }
+
+                        Section("Achievements") {
+                            AchievementsSectionView(earnedAchievements: achievements)
                         }
                     }
                 }
             }
             .navigationTitle("Stats")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showProfileSetup = true
+                    } label: {
+                        Image(systemName: "person.circle")
+                    }
+                }
+            }
+            .sheet(isPresented: $showProfileSetup) {
+                ProfileSetupView(existingProfile: profile)
+            }
+            .onAppear {
+                if profile == nil && !rounds.isEmpty {
+                    showProfileSetup = true
+                }
+            }
         }
     }
 }

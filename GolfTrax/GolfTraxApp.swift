@@ -17,6 +17,8 @@ struct GolfTraxApp: App {
             Round.self,
             NineHoleSet.self,
             TeeYardage.self,
+            UserProfile.self,
+            EarnedAchievement.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

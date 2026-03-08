@@ -227,6 +227,35 @@ struct RoundFormView: View {
         round.notes = notes
 
         modelContext.insert(round)
+
+        // Gamification: award XP and check achievements
+        let allRounds = (try? modelContext.fetch(FetchDescriptor<Round>())) ?? []
+        let allAchievements = (try? modelContext.fetch(FetchDescriptor<EarnedAchievement>())) ?? []
+
+        let result = GamificationService.processRoundSave(
+            round: round,
+            allRounds: allRounds,
+            earnedAchievements: allAchievements
+        )
+
+        // Get or create profile
+        let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
+        let profile = profiles.first ?? {
+            let p = UserProfile()
+            modelContext.insert(p)
+            return p
+        }()
+
+        // Award round XP
+        profile.totalXP += result.roundXP
+
+        // Award achievement badges
+        for badge in result.newAchievements {
+            let earned = EarnedAchievement(achievementID: badge.rawValue, xpAwarded: badge.xpReward)
+            modelContext.insert(earned)
+            profile.totalXP += badge.xpReward
+        }
+
         dismiss()
     }
 }

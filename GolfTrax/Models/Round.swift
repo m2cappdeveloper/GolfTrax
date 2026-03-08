@@ -55,7 +55,12 @@ final class Round {
     }
 
     var parForRound: Int {
-        playedNineHoleSets.reduce(0) { $0 + $1.par }
+        let basePar = playedNineHoleSets.reduce(0) { $0 + $1.par }
+        // 9-hole course played as 18: same nine played twice, so double the par
+        if roundType == .eighteenHoles && playedNineHoleSets.count == 1 {
+            return basePar * 2
+        }
+        return basePar
     }
 
     var scoreRelativeToPar: Int? {

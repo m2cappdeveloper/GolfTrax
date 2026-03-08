@@ -15,7 +15,7 @@ struct CourseDetailView: View {
             Section("Info") {
                 let count = course.setCount
                 LabeledContent("Holes") {
-                    Text("\(course.numberOfHoles) (\(count) \(count == 1 ? "nine" : "nines"))")
+                    Text("\(course.numberOfHoles)")
                 }
                 LabeledContent("Par", value: "\(course.totalPar)")
                 if !course.location.isEmpty {
@@ -23,7 +23,7 @@ struct CourseDetailView: View {
                 }
             }
 
-            Section("Nine-Hole Sets") {
+            Section("Hole Details") {
                 ForEach(course.sortedNineHoleSets) { set in
                     Button {
                         selectedNineHoleSet = set
