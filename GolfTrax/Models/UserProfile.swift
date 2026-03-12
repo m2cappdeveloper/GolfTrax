@@ -7,6 +7,8 @@ final class UserProfile {
     var name: String
     var totalXP: Int
     var createdAt: Date
+    var inviteCode: String
+    var cloudRecordName: String
 
     var level: PlayerLevel {
         PlayerLevel.from(xp: totalXP)
@@ -33,5 +35,20 @@ final class UserProfile {
         self.name = name
         self.totalXP = 0
         self.createdAt = Date()
+        self.inviteCode = UserProfile.generateInviteCode()
+        self.cloudRecordName = ""
+    }
+
+    /// Ensure an invite code exists (for profiles created before this feature).
+    func ensureInviteCode() {
+        if inviteCode.isEmpty {
+            inviteCode = UserProfile.generateInviteCode()
+        }
+    }
+
+    /// Generate a unique 6-character alphanumeric invite code.
+    static func generateInviteCode() -> String {
+        let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        return String((0..<6).map { _ in chars.randomElement()! })
     }
 }

@@ -30,6 +30,12 @@ struct ProfileSetupView: View {
                             }
                         }
                     }
+
+                    if let profile = existingProfile, !profile.inviteCode.isEmpty {
+                        Section("Invite Code") {
+                            InviteCodeView(code: profile.inviteCode, compact: true)
+                        }
+                    }
                 }
             }
             .navigationTitle(isEditing ? "Edit Profile" : "Set Up Profile")
@@ -57,6 +63,7 @@ struct ProfileSetupView: View {
 
         if let existingProfile {
             existingProfile.name = trimmedName
+            existingProfile.ensureInviteCode()
         } else {
             let profile = UserProfile(name: trimmedName)
             modelContext.insert(profile)

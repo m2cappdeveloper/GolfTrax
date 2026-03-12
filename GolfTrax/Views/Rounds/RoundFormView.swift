@@ -256,6 +256,19 @@ struct RoundFormView: View {
             profile.totalXP += badge.xpReward
         }
 
+        // Publish updated profile to CloudKit (fire-and-forget)
+        let updatedAchievements = (try? modelContext.fetch(FetchDescriptor<EarnedAchievement>())) ?? []
+        let profileToPublish = profile
+        let roundsToPublish = allRounds
+        let achievementsToPublish = updatedAchievements
+        Task {
+            await ProfilePublisher.publish(
+                profile: profileToPublish,
+                rounds: roundsToPublish,
+                achievements: achievementsToPublish
+            )
+        }
+
         dismiss()
     }
 }
