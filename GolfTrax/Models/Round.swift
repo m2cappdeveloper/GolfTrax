@@ -8,7 +8,6 @@ final class Round {
     var totalScore: Int
     var totalPutts: Int?
     var penaltyStrokes: Int?
-    var mulligans: Int?
     var isSimulatorRound: Bool
     var notes: String
     var roundType: RoundType = RoundType.eighteenHoles

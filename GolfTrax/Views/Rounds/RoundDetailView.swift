@@ -63,14 +63,9 @@ struct RoundDetailView: View {
                 }
             }
 
-            if round.totalPutts != nil || round.mulligans != nil {
+            if let putts = round.totalPutts {
                 Section("Stats") {
-                    if let putts = round.totalPutts {
-                        LabeledContent("Putts", value: "\(putts)")
-                    }
-                    if let mulligans = round.mulligans {
-                        LabeledContent("Mulligans", value: "\(mulligans)")
-                    }
+                    LabeledContent("Putts", value: "\(putts)")
                 }
             }
 

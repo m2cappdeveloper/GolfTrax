@@ -5,6 +5,7 @@ struct CourseListView: View {
     @Query(sort: \Course.name) private var courses: [Course]
     @State private var searchText = ""
     @State private var showAddCourse = false
+    @State private var showCourseSearch = false
 
     private var filteredCourses: [Course] {
         if searchText.isEmpty { return courses }
@@ -36,8 +37,17 @@ struct CourseListView: View {
             .navigationTitle("Courses")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showAddCourse = true
+                    Menu {
+                        Button {
+                            showCourseSearch = true
+                        } label: {
+                            Label("Search Online", systemImage: "magnifyingglass")
+                        }
+                        Button {
+                            showAddCourse = true
+                        } label: {
+                            Label("Add Manually", systemImage: "square.and.pencil")
+                        }
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -45,6 +55,9 @@ struct CourseListView: View {
             }
             .sheet(isPresented: $showAddCourse) {
                 CourseFormView()
+            }
+            .sheet(isPresented: $showCourseSearch) {
+                CourseSearchView()
             }
         }
     }

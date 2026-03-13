@@ -14,8 +14,6 @@ struct RoundFormView: View {
     @State private var totalScore: Int = 72
     @State private var totalPutts: Int = 36
     @State private var trackPutts: Bool = false
-    @State private var mulligans: Int = 0
-    @State private var trackMulligans: Bool = false
     @State private var isSimulatorRound: Bool = false
     @State private var selectedWeather: Set<WeatherCondition> = []
     @State private var notes: String = ""
@@ -104,10 +102,6 @@ struct RoundFormView: View {
                         Stepper("Putts: \(totalPutts)", value: $totalPutts, in: 0...100)
                     }
 
-                    Toggle("Track Mulligans", isOn: $trackMulligans)
-                    if trackMulligans {
-                        Stepper("Mulligans: \(mulligans)", value: $mulligans, in: 0...50)
-                    }
                 }
 
                 Section("Conditions") {
@@ -222,7 +216,6 @@ struct RoundFormView: View {
         )
         round.date = date
         round.totalPutts = trackPutts ? totalPutts : nil
-        round.mulligans = trackMulligans ? mulligans : nil
         round.weatherConditions = selectedWeather.map(\.rawValue)
         round.notes = notes
 
