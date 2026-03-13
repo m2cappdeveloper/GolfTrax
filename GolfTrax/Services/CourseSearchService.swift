@@ -8,71 +8,58 @@ actor CourseSearchService {
     private let apiService = GolfCourseAPIService.shared
     private let cloudService = CloudKitService.shared
 
-    // MARK: - Search (3-Tier)
+    // MARK: - Search Cache
 
-    /// Search for courses: CloudKit cache first, then API fallback.
-    func search(query: String) async throws -> [CourseSearchResult] {
+    /// Search for courses in the CloudKit cache only.
+    func searchCache(query: String) async throws -> [CourseSearchResult] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard trimmed.count >= 3 else { return [] }
 
         var results: [CourseSearchResult] = []
-        var foundExternalIDs: Set<String> = []
 
-        // Tier 1: CloudKit cache
-        do {
-            let cloudAvailable = await cloudService.isCloudAvailable()
-            if cloudAvailable {
-                let cachedRecords = try await cloudService.searchCachedCourses(query: trimmed)
-                for record in cachedRecords {
-                    let result = Self.courseSearchResult(from: record, source: .cached, apiService: apiService)
-                    if !foundExternalIDs.contains(result.id) {
-                        results.append(result)
-                        foundExternalIDs.insert(result.id)
-                    }
-                }
-            }
-        } catch {
-            // CloudKit failed — continue to API
-            print("CloudKit cache search failed: \(error.localizedDescription)")
+        let cloudAvailable = await cloudService.isCloudAvailable()
+        guard cloudAvailable else { return [] }
+
+        let cachedRecords = try await cloudService.searchCachedCourses(query: trimmed)
+        for record in cachedRecords {
+            let result = Self.courseSearchResult(from: record, source: .cached, apiService: apiService)
+            results.append(result)
         }
 
-        // Tier 2: API (only if CloudKit returned nothing)
-        if results.isEmpty {
-            let apiCourses = try await apiService.searchCourses(query: trimmed)
+        return results
+    }
 
-            for apiCourse in apiCourses {
-                let externalID = String(apiCourse.id)
-                guard !foundExternalIDs.contains(externalID) else { continue }
+    // MARK: - Search API
 
-                let allTees = apiCourse.tees.all
-                let numberOfHoles = allTees.first?.numberOfHoles ?? 18
+    /// Search the GolfCourseAPI online. Logs the call for usage tracking.
+    func searchAPI(query: String) async throws -> [CourseSearchResult] {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count >= 3 else { return [] }
 
-                let result = CourseSearchResult(
-                    id: externalID,
-                    name: apiCourse.courseName,
-                    city: apiCourse.location.city ?? "",
-                    state: apiCourse.location.state ?? "",
-                    country: apiCourse.location.country ?? "",
-                    holes: numberOfHoles,
-                    teeBoxes: allTees,
-                    source: .api,
-                    rawTeesJSON: apiService.encodeTeeBoxes(allTees)
-                )
-                results.append(result)
-                foundExternalIDs.insert(externalID)
-            }
+        let apiCourses = try await apiService.searchCourses(query: trimmed)
 
-            // Cache API results in CloudKit (fire-and-forget)
-            if !apiCourses.isEmpty {
-                Task {
-                    await cloudService.cacheCourseBatch(apiCourses)
-                }
-            }
+        var results: [CourseSearchResult] = []
+        for apiCourse in apiCourses {
+            let allTees = apiCourse.tees.all
+            let numberOfHoles = allTees.first?.numberOfHoles ?? 18
 
-            // Log API call for usage tracking (fire-and-forget)
-            Task {
-                await cloudService.logAPICall()
-            }
+            let result = CourseSearchResult(
+                id: String(apiCourse.id),
+                name: apiCourse.courseName,
+                city: apiCourse.location.city ?? "",
+                state: apiCourse.location.state ?? "",
+                country: apiCourse.location.country ?? "",
+                holes: numberOfHoles,
+                teeBoxes: allTees,
+                source: .api,
+                rawTeesJSON: apiService.encodeTeeBoxes(allTees)
+            )
+            results.append(result)
+        }
+
+        // Log API call for usage tracking (fire-and-forget)
+        Task {
+            await cloudService.logAPICall()
         }
 
         return results
@@ -80,8 +67,12 @@ actor CourseSearchService {
 
     // MARK: - Import Course to SwiftData
 
-    /// Create a full Course object graph from a search result.
+    /// Create a full Course object graph from a search result and cache it in CloudKit.
     nonisolated func importCourse(from result: CourseSearchResult, into modelContext: ModelContext) -> Course {
+        // Cache the imported course in CloudKit for future users (fire-and-forget)
+        let cloudService = self.cloudService
+        Task { await cloudService.cacheCourse(from: result) }
+
         let course = Course(
             name: result.name,
             city: result.city,

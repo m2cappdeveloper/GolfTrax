@@ -150,7 +150,7 @@ actor CloudKitService {
     /// Search for cached courses by name in CloudKit public database.
     func searchCachedCourses(query: String) async throws -> [CKRecord] {
         let lowered = query.lowercased()
-        let predicate = NSPredicate(format: "searchName CONTAINS %@", lowered)
+        let predicate = NSPredicate(format: "searchName BEGINSWITH %@", lowered)
         let queryObj = CKQuery(recordType: Self.cachedCourseRecordType, predicate: predicate)
 
         let (results, _) = try await publicDB.records(matching: queryObj, resultsLimit: 20)
@@ -179,77 +179,56 @@ actor CloudKitService {
         return nil
     }
 
-    /// Cache an API course result in CloudKit for future users.
-    @discardableResult
-    func cacheCourse(from apiCourse: APICourse) async throws -> String {
-        // Check if already cached
-        let externalID = String(apiCourse.id)
-        if let existing = try? await fetchCachedCourse(byExternalID: externalID) {
-            return existing.recordID.recordName
+    /// Cache an imported course in CloudKit for future users.
+    func cacheCourse(from result: CourseSearchResult) async {
+        // Skip if already cached
+        if let _ = try? await fetchCachedCourse(byExternalID: result.id) {
+            return
         }
 
         let record = CKRecord(recordType: Self.cachedCourseRecordType)
-        record["externalID"] = externalID as CKRecordValue
-        record["courseName"] = apiCourse.courseName as CKRecordValue
-        record["searchName"] = apiCourse.courseName.lowercased() as CKRecordValue
-        record["city"] = (apiCourse.location.city ?? "") as CKRecordValue
-        record["state"] = (apiCourse.location.state ?? "") as CKRecordValue
-        record["country"] = (apiCourse.location.country ?? "") as CKRecordValue
-
-        let allTees = apiCourse.tees.all
-        let numberOfHoles = allTees.first?.numberOfHoles ?? 18
-        record["holes"] = numberOfHoles as CKRecordValue
-
-        let teesJSON: String
-        if let data = try? JSONEncoder().encode(allTees) {
-            teesJSON = String(data: data, encoding: .utf8) ?? "[]"
-        } else {
-            teesJSON = "[]"
-        }
-        record["teeBoxesJSON"] = teesJSON as CKRecordValue
+        record["externalID"] = result.id as CKRecordValue
+        record["courseName"] = result.name as CKRecordValue
+        record["searchName"] = result.name.lowercased() as CKRecordValue
+        record["city"] = result.city as CKRecordValue
+        record["state"] = result.state as CKRecordValue
+        record["country"] = result.country as CKRecordValue
+        record["holes"] = result.holes as CKRecordValue
+        record["teeBoxesJSON"] = result.rawTeesJSON as CKRecordValue
         record["cachedAt"] = Date() as CKRecordValue
 
-        let saved = try await publicDB.save(record)
-        return saved.recordID.recordName
-    }
-
-    /// Batch-cache multiple API courses. Errors are logged but don't propagate.
-    func cacheCourseBatch(_ courses: [APICourse]) async {
-        for course in courses {
-            do {
-                try await cacheCourse(from: course)
-            } catch {
-                print("Cache write failed for \(course.courseName): \(error.localizedDescription)")
-            }
+        do {
+            try await publicDB.save(record)
+        } catch {
+            print("Cache write failed for \(result.name): \(error.localizedDescription)")
         }
     }
 
     // MARK: - API Call Logging
 
     /// Increment today's API call counter in CloudKit (one record per day).
+    /// Uses a deterministic record ID (e.g. "apilog-2026-03-12") so no query/index needed.
     func logAPICall() async {
         let today = Self.todayDateString()
+        let recordID = CKRecord.ID(recordName: "apilog-\(today)")
+
+        // Try to fetch existing record for today
+        let record: CKRecord
+        do {
+            record = try await publicDB.record(for: recordID)
+            let current = (record["callCount"] as? NSNumber)?.intValue ?? 0
+            record["callCount"] = NSNumber(value: current + 1)
+        } catch {
+            // No record for today yet — create one
+            record = CKRecord(recordType: Self.apiCallLogRecordType, recordID: recordID)
+            record["date"] = today as CKRecordValue
+            record["callCount"] = NSNumber(value: 1)
+        }
 
         do {
-            // Look for an existing record for today
-            let predicate = NSPredicate(format: "date == %@", today)
-            let query = CKQuery(recordType: Self.apiCallLogRecordType, predicate: predicate)
-            let (results, _) = try await publicDB.records(matching: query, resultsLimit: 1)
-
-            let record: CKRecord
-            if let first = results.first, case .success(let existing) = first.1 {
-                record = existing
-                let current = record["callCount"] as? Int ?? 0
-                record["callCount"] = (current + 1) as CKRecordValue
-            } else {
-                record = CKRecord(recordType: Self.apiCallLogRecordType)
-                record["date"] = today as CKRecordValue
-                record["callCount"] = 1 as CKRecordValue
-            }
-
             try await publicDB.save(record)
         } catch {
-            print("API call log failed: \(error.localizedDescription)")
+            print("API call log save failed: \(error.localizedDescription)")
         }
     }
 

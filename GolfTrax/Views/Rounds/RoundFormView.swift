@@ -220,9 +220,13 @@ struct RoundFormView: View {
         round.notes = notes
 
         modelContext.insert(round)
+        try? modelContext.save()
 
         // Gamification: award XP and check achievements
-        let allRounds = (try? modelContext.fetch(FetchDescriptor<Round>())) ?? []
+        var allRounds = (try? modelContext.fetch(FetchDescriptor<Round>())) ?? []
+        if !allRounds.contains(where: { $0.id == round.id }) {
+            allRounds.append(round)
+        }
         let allAchievements = (try? modelContext.fetch(FetchDescriptor<EarnedAchievement>())) ?? []
 
         let result = GamificationService.processRoundSave(

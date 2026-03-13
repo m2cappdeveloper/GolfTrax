@@ -11,8 +11,8 @@ struct CourseSearchView: View {
     @State private var isSearching = false
     @State private var errorMessage: String?
     @State private var hasSearched = false
+    @State private var searchedOnline = false
     @State private var selectedResult: CourseSearchResult?
-    @State private var importedCourse: Course?
 
     /// Optional callback when a course is imported (used from CoursePickerView).
     var onImport: ((Course) -> Void)?
@@ -25,13 +25,13 @@ struct CourseSearchView: View {
                         TextField("Course name (3+ characters)", text: $searchText)
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
-                            .onSubmit { performSearch() }
+                            .onSubmit { performCacheSearch() }
 
                         if isSearching {
                             ProgressView()
                         } else {
                             Button {
-                                performSearch()
+                                performCacheSearch()
                             } label: {
                                 Image(systemName: "magnifyingglass")
                             }
@@ -81,10 +81,6 @@ struct CourseSearchView: View {
                                                 .font(.caption2)
                                                 .fontWeight(.medium)
                                                 .foregroundStyle(.green)
-                                        } else if result.source == .cached {
-                                            Image(systemName: "icloud.fill")
-                                                .font(.caption2)
-                                                .foregroundStyle(.secondary)
                                         }
                                     }
                                 }
@@ -93,13 +89,44 @@ struct CourseSearchView: View {
                             .disabled(alreadyAdded)
                         }
                     }
+
+                    // Even with cache results, offer online search
+                    if !searchedOnline {
+                        Section {
+                            Button {
+                                performOnlineSearch()
+                            } label: {
+                                Label("Don't see your course? Search Online", systemImage: "globe")
+                            }
+                        }
+                    }
                 } else if hasSearched && !isSearching {
-                    Section {
-                        ContentUnavailableView(
-                            "No Courses Found",
-                            systemImage: "magnifyingglass",
-                            description: Text("Try a different search term.")
-                        )
+                    if !searchedOnline {
+                        // Cache was empty — prompt to search online
+                        Section {
+                            VStack(spacing: 12) {
+                                Text("No cached courses match your search.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                Button {
+                                    performOnlineSearch()
+                                } label: {
+                                    Label("Search Online", systemImage: "globe")
+                                }
+                                .buttonStyle(.borderedProminent)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                        }
+                    } else {
+                        // Both cache and API returned nothing
+                        Section {
+                            ContentUnavailableView(
+                                "No Courses Found",
+                                systemImage: "magnifyingglass",
+                                description: Text("Try a different search term.")
+                            )
+                        }
                     }
                 }
             }
@@ -121,17 +148,20 @@ struct CourseSearchView: View {
         }
     }
 
-    private func performSearch() {
+    // MARK: - Search Actions
+
+    private func performCacheSearch() {
         let trimmed = searchText.trimmingCharacters(in: .whitespaces)
         guard trimmed.count >= 3 else { return }
 
         isSearching = true
         errorMessage = nil
         hasSearched = true
+        searchedOnline = false
 
         Task {
             do {
-                let searchResults = try await CourseSearchService.shared.search(query: trimmed)
+                let searchResults = try await CourseSearchService.shared.searchCache(query: trimmed)
                 await MainActor.run {
                     results = searchResults
                     isSearching = false
@@ -140,6 +170,33 @@ struct CourseSearchView: View {
                 await MainActor.run {
                     errorMessage = error.localizedDescription
                     results = []
+                    isSearching = false
+                }
+            }
+        }
+    }
+
+    private func performOnlineSearch() {
+        let trimmed = searchText.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count >= 3 else { return }
+
+        isSearching = true
+        errorMessage = nil
+        searchedOnline = true
+
+        Task {
+            do {
+                let apiResults = try await CourseSearchService.shared.searchAPI(query: trimmed)
+                await MainActor.run {
+                    // Merge: keep unique results (API results may overlap with cached)
+                    let existingIDs = Set(results.map(\.id))
+                    let newResults = apiResults.filter { !existingIDs.contains($0.id) }
+                    results.append(contentsOf: newResults)
+                    isSearching = false
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
                     isSearching = false
                 }
             }
