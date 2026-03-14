@@ -1,17 +1,2 @@
-//
-//  GolfTraxTests.swift
-//  GolfTraxTests
-//
-//  Created by Matt Casson on 3/6/26.
-//
-
-import Testing
-@testable import GolfTrax
-
-struct GolfTraxTests {
-
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-    }
-
-}
+// Tests are organized in GamificationServiceTests.swift
+// See also: TestHelpers.swift for shared factory functions

@@ -15,11 +15,9 @@ struct AddFriendView: View {
 
     private var profile: UserProfile? { profiles.first }
 
-    // TODO: Restore self-friend check after testing
     private var isOwnCode: Bool {
-        return false
-//        guard let profile else { return false }
-//        return inviteCode.uppercased() == profile.inviteCode.uppercased()
+        guard let profile else { return false }
+        return inviteCode.uppercased() == profile.inviteCode.uppercased()
     }
 
     private var isAlreadyFriend: Bool {
