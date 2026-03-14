@@ -41,7 +41,7 @@ struct StatsView: View {
                             ScoringStatsSection(
                                 averageScore: GamificationService.averageScore18(rounds: rounds),
                                 bestScore: GamificationService.bestScore18(rounds: rounds),
-                                recentScores: GamificationService.scoringTrend(rounds: rounds, last: 10)
+                                recentScores: GamificationService.recentScoreDetails(rounds: rounds, last: 5)
                             )
                         }
 

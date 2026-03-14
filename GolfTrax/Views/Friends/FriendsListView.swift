@@ -78,6 +78,7 @@ struct FriendsListView: View {
             }
             .task {
                 await checkCloudAvailability()
+                await refreshAllFriends()
             }
         }
     }
@@ -85,6 +86,12 @@ struct FriendsListView: View {
     @ViewBuilder
     private func friendRow(_ friend: Friend) -> some View {
         HStack {
+            if friend.hasNewActivity {
+                Circle()
+                    .fill(.blue)
+                    .frame(width: 8, height: 8)
+            }
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(friend.displayName)
                     .font(.headline)
@@ -142,7 +149,8 @@ struct FriendsListView: View {
                         currentWeekStreak: record.integer(for: "currentWeekStreak"),
                         earnedBadgeCount: record.integer(for: "earnedBadgeCount"),
                         totalPracticeSessions: record.integer(for: "totalPracticeSessions"),
-                        practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek")
+                        practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek"),
+                        profileLastUpdated: record.date(for: "lastUpdated")
                     )
                 }
             }

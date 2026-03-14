@@ -134,7 +134,8 @@ struct AddFriendView: View {
                     currentWeekStreak: record.integer(for: "currentWeekStreak"),
                     earnedBadgeCount: record.integer(for: "earnedBadgeCount"),
                     totalPracticeSessions: record.integer(for: "totalPracticeSessions"),
-                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek")
+                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek"),
+                    profileLastUpdated: record.date(for: "lastUpdated")
                 )
             } else {
                 errorMessage = "No user found with code \(inviteCode)."
@@ -160,7 +161,8 @@ struct AddFriendView: View {
             currentWeekStreak: data.currentWeekStreak,
             earnedBadgeCount: data.earnedBadgeCount,
             totalPracticeSessions: data.totalPracticeSessions,
-            practiceSessionsThisWeek: data.practiceSessionsThisWeek
+            practiceSessionsThisWeek: data.practiceSessionsThisWeek,
+            profileLastUpdated: data.profileLastUpdated
         )
         modelContext.insert(friend)
         dismiss()
@@ -181,4 +183,5 @@ struct FoundProfileData {
     let earnedBadgeCount: Int
     let totalPracticeSessions: Int?
     let practiceSessionsThisWeek: Int?
+    let profileLastUpdated: Date?
 }

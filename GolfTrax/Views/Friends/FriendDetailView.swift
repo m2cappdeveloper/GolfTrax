@@ -8,7 +8,6 @@ struct FriendDetailView: View {
     let friend: Friend
 
     @State private var showRemoveConfirmation = false
-    @State private var isRefreshing = false
 
     var body: some View {
         List {
@@ -70,28 +69,6 @@ struct FriendDetailView: View {
             }
 
             Section {
-                HStack {
-                    Text("Last updated")
-                    Spacer()
-                    Text(friend.lastFetched, style: .relative)
-                        .foregroundStyle(.secondary)
-                    Text("ago")
-                        .foregroundStyle(.secondary)
-                }
-
-                Button {
-                    Task { await refresh() }
-                } label: {
-                    HStack {
-                        if isRefreshing {
-                            ProgressView()
-                                .padding(.trailing, 4)
-                        }
-                        Text(isRefreshing ? "Refreshing..." : "Refresh")
-                    }
-                }
-                .disabled(isRefreshing)
-
                 Button("Remove Friend", role: .destructive) {
                     showRemoveConfirmation = true
                 }
@@ -99,6 +76,10 @@ struct FriendDetailView: View {
         }
         .navigationTitle(friend.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            friend.lastViewed = Date()
+            await refresh()
+        }
         .confirmationDialog("Remove Friend?", isPresented: $showRemoveConfirmation) {
             Button("Remove", role: .destructive) {
                 modelContext.delete(friend)
@@ -110,7 +91,6 @@ struct FriendDetailView: View {
     }
 
     private func refresh() async {
-        isRefreshing = true
         do {
             let records = try await CloudKitService.shared.fetchProfiles(recordNames: [friend.cloudRecordName])
             if let record = records.first {
@@ -125,12 +105,12 @@ struct FriendDetailView: View {
                     currentWeekStreak: record.integer(for: "currentWeekStreak"),
                     earnedBadgeCount: record.integer(for: "earnedBadgeCount"),
                     totalPracticeSessions: record.integer(for: "totalPracticeSessions"),
-                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek")
+                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek"),
+                    profileLastUpdated: record.date(for: "lastUpdated")
                 )
             }
         } catch {
             print("Friend refresh failed: \(error.localizedDescription)")
         }
-        isRefreshing = false
     }
 }

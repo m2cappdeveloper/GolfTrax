@@ -19,9 +19,17 @@ final class Friend {
     var practiceSessionsThisWeek: Int?
     var addedDate: Date
     var lastFetched: Date
+    var lastViewed: Date?
+    var profileLastUpdated: Date?
 
     var level: PlayerLevel {
         PlayerLevel(rawValue: levelRawValue) ?? .bronze
+    }
+
+    var hasNewActivity: Bool {
+        guard let updated = profileLastUpdated else { return false }
+        guard let viewed = lastViewed else { return true }
+        return updated > viewed
     }
 
     init(
@@ -37,7 +45,8 @@ final class Friend {
         currentWeekStreak: Int = 0,
         earnedBadgeCount: Int = 0,
         totalPracticeSessions: Int? = nil,
-        practiceSessionsThisWeek: Int? = nil
+        practiceSessionsThisWeek: Int? = nil,
+        profileLastUpdated: Date? = nil
     ) {
         self.id = UUID()
         self.cloudRecordName = cloudRecordName
@@ -53,6 +62,7 @@ final class Friend {
         self.earnedBadgeCount = earnedBadgeCount
         self.totalPracticeSessions = totalPracticeSessions
         self.practiceSessionsThisWeek = practiceSessionsThisWeek
+        self.profileLastUpdated = profileLastUpdated
         self.addedDate = Date()
         self.lastFetched = Date()
     }
@@ -69,7 +79,8 @@ final class Friend {
         currentWeekStreak: Int,
         earnedBadgeCount: Int,
         totalPracticeSessions: Int,
-        practiceSessionsThisWeek: Int
+        practiceSessionsThisWeek: Int,
+        profileLastUpdated: Date? = nil
     ) {
         self.displayName = displayName
         self.handicapIndex = handicapIndex
@@ -82,6 +93,7 @@ final class Friend {
         self.earnedBadgeCount = earnedBadgeCount
         self.totalPracticeSessions = totalPracticeSessions
         self.practiceSessionsThisWeek = practiceSessionsThisWeek
+        self.profileLastUpdated = profileLastUpdated
         self.lastFetched = Date()
     }
 }

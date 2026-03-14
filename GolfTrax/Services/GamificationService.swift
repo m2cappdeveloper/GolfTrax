@@ -280,6 +280,17 @@ struct GamificationService {
         return Array(sorted.suffix(count).map(\.totalScore))
     }
 
+    /// Last N scores with relative-to-par data for display.
+    static func recentScoreDetails(rounds: [Round], last count: Int = 5) -> [RecentScoreData] {
+        let sorted = rounds.sorted { $0.date < $1.date }
+        return sorted.suffix(count).map { round in
+            RecentScoreData(
+                score: round.totalScore,
+                relativeToPar: round.scoreRelativeToPar
+            )
+        }
+    }
+
     /// Average putts per hole across all rounds that tracked putts.
     static func averagePuttsPerHole(rounds: [Round]) -> Double? {
         let roundsWithPutts = rounds.compactMap { round -> Double? in
@@ -422,6 +433,12 @@ struct GamificationService {
     private static func uniqueCourseCount(rounds: [Round]) -> Int {
         Set(rounds.compactMap { $0.course?.id }).count
     }
+}
+
+struct RecentScoreData: Identifiable {
+    let id = UUID()
+    let score: Int
+    let relativeToPar: Int?
 }
 
 enum HandicapTrend {

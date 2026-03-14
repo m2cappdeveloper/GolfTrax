@@ -282,6 +282,10 @@ extension CKRecord {
     nonisolated func integer(for key: String) -> Int {
         self[key] as? Int ?? 0
     }
+
+    nonisolated func date(for key: String) -> Date? {
+        self[key] as? Date
+    }
 }
 
 // MARK: - Profile Publisher
