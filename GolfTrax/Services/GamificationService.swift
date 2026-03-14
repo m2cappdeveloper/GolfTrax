@@ -111,20 +111,46 @@ struct GamificationService {
     static func processRoundSave(
         round: Round,
         allRounds: [Round],
+        allPracticeSessions: [PracticeSession] = [],
         earnedAchievements: [EarnedAchievement]
     ) -> (roundXP: Int, newAchievements: [Achievement]) {
         let roundXP = xpForRound(round, allRounds: allRounds)
         let newBadges = checkNewAchievements(
             allRounds: allRounds,
+            allPracticeSessions: allPracticeSessions,
             earnedAchievements: earnedAchievements
         )
         return (roundXP, newBadges)
+    }
+
+    // MARK: - Practice XP
+
+    /// Calculate XP earned for a practice session.
+    static func xpForPractice(_ session: PracticeSession) -> Int {
+        40
+    }
+
+    /// Process a practice session save: returns sessionXP and any newly earned achievements.
+    static func processPracticeSave(
+        session: PracticeSession,
+        allRounds: [Round],
+        allPracticeSessions: [PracticeSession],
+        earnedAchievements: [EarnedAchievement]
+    ) -> (sessionXP: Int, newAchievements: [Achievement]) {
+        let sessionXP = xpForPractice(session)
+        let newBadges = checkNewAchievements(
+            allRounds: allRounds,
+            allPracticeSessions: allPracticeSessions,
+            earnedAchievements: earnedAchievements
+        )
+        return (sessionXP, newBadges)
     }
 
     // MARK: - Achievement Checking
 
     static func checkNewAchievements(
         allRounds: [Round],
+        allPracticeSessions: [PracticeSession] = [],
         earnedAchievements: [EarnedAchievement]
     ) -> [Achievement] {
         let alreadyEarned = Set(earnedAchievements.compactMap { $0.achievement })
@@ -132,14 +158,14 @@ struct GamificationService {
 
         for achievement in Achievement.allCases {
             if alreadyEarned.contains(achievement) { continue }
-            if isAchievementEarned(achievement, rounds: allRounds) {
+            if isAchievementEarned(achievement, rounds: allRounds, practiceSessions: allPracticeSessions) {
                 newlyEarned.append(achievement)
             }
         }
         return newlyEarned
     }
 
-    static func isAchievementEarned(_ achievement: Achievement, rounds: [Round]) -> Bool {
+    static func isAchievementEarned(_ achievement: Achievement, rounds: [Round], practiceSessions: [PracticeSession] = []) -> Bool {
         let nonSim = rounds.filter { !$0.isSimulatorRound }
 
         switch achievement {
@@ -183,6 +209,17 @@ struct GamificationService {
             return uniqueCourseCount(rounds: nonSim) >= 5
         case .courseCollector10:
             return uniqueCourseCount(rounds: nonSim) >= 10
+
+        // Practice achievements
+        case .firstPractice:
+            return practiceSessions.count >= 1
+        case .dedicatedPractitioner:
+            return practiceSessions.count >= 10
+        case .wellRounded:
+            return practiceSessions.contains { session in
+                let types = Set(session.activities)
+                return types.count >= PracticeActivity.allCases.count
+            }
         }
     }
 

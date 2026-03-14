@@ -8,9 +8,9 @@ struct MainTabView: View {
 
     var body: some View {
         TabView {
-            RoundListView()
+            ActivityListView()
                 .tabItem {
-                    Label("Rounds", systemImage: "flag.fill")
+                    Label("Activity", systemImage: "figure.golf")
                 }
 
             CourseListView()
@@ -45,5 +45,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView()
-        .modelContainer(for: [Course.self, Tee.self, Round.self, NineHoleSet.self, TeeYardage.self, UserProfile.self, EarnedAchievement.self, Friend.self], inMemory: true)
+        .modelContainer(for: [Course.self, Tee.self, Round.self, NineHoleSet.self, TeeYardage.self, UserProfile.self, EarnedAchievement.self, Friend.self, PracticeSession.self], inMemory: true)
 }

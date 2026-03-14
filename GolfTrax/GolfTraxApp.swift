@@ -20,6 +20,7 @@ struct GolfTraxApp: App {
             UserProfile.self,
             EarnedAchievement.self,
             Friend.self,
+            PracticeSession.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
 

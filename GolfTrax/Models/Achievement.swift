@@ -6,6 +6,7 @@ enum AchievementCategory: String, CaseIterable {
     case consistency
     case improvement
     case explorer
+    case practice
 
     var displayName: String {
         switch self {
@@ -14,6 +15,7 @@ enum AchievementCategory: String, CaseIterable {
         case .consistency: return "Consistency"
         case .improvement: return "Improvement"
         case .explorer: return "Explorer"
+        case .practice: return "Practice"
         }
     }
 }
@@ -46,6 +48,11 @@ enum Achievement: String, CaseIterable, Identifiable {
     case courseCollector5
     case courseCollector10
 
+    // Practice
+    case firstPractice
+    case dedicatedPractitioner
+    case wellRounded
+
     var id: String { rawValue }
 
     var displayName: String {
@@ -67,6 +74,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .puttMaster: return "Putt Master"
         case .courseCollector5: return "Course Explorer"
         case .courseCollector10: return "Course Collector"
+        case .firstPractice: return "First Practice"
+        case .dedicatedPractitioner: return "Dedicated"
+        case .wellRounded: return "Well-Rounded"
         }
     }
 
@@ -89,6 +99,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .puttMaster: return "Average under 1.67 putts per hole over 5 rounds"
         case .courseCollector5: return "Play 5 different courses"
         case .courseCollector10: return "Play 10 different courses"
+        case .firstPractice: return "Log your first practice session"
+        case .dedicatedPractitioner: return "Log 10 practice sessions"
+        case .wellRounded: return "Practice all 4 activity types in one session"
         }
     }
 
@@ -111,6 +124,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .puttMaster: return "target"
         case .courseCollector5: return "map.fill"
         case .courseCollector10: return "globe.americas.fill"
+        case .firstPractice: return "figure.strengthtraining.traditional"
+        case .dedicatedPractitioner: return "repeat.circle.fill"
+        case .wellRounded: return "star.circle.fill"
         }
     }
 
@@ -133,6 +149,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .puttMaster: return 100
         case .courseCollector5: return 75
         case .courseCollector10: return 150
+        case .firstPractice: return 50
+        case .dedicatedPractitioner: return 100
+        case .wellRounded: return 75
         }
     }
 
@@ -148,6 +167,8 @@ enum Achievement: String, CaseIterable, Identifiable {
             return .improvement
         case .courseCollector5, .courseCollector10:
             return .explorer
+        case .firstPractice, .dedicatedPractitioner, .wellRounded:
+            return .practice
         }
     }
 }
