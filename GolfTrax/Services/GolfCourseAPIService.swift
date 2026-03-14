@@ -79,12 +79,7 @@ actor GolfCourseAPIService {
             throw GolfCourseAPIError.invalidResponse
         }
 
-        do {
-            let result = try JSONDecoder().decode(APICourseSearchResponse.self, from: data)
-            return result.courses
-        } catch {
-            throw GolfCourseAPIError.decodingFailed(error)
-        }
+        return try decodeAPICourses(from: data)
     }
 
     // MARK: - Parse Cached Tees JSON
@@ -100,5 +95,15 @@ actor GolfCourseAPIService {
     nonisolated func encodeTeeBoxes(_ tees: [APITeeBox]) -> String {
         guard let data = try? JSONEncoder().encode(tees) else { return "[]" }
         return String(data: data, encoding: .utf8) ?? "[]"
+    }
+}
+
+/// Decode API response outside actor isolation to avoid Decodable concurrency warning.
+private nonisolated func decodeAPICourses(from data: Data) throws -> [APICourse] {
+    do {
+        let result = try JSONDecoder().decode(APICourseSearchResponse.self, from: data)
+        return result.courses
+    } catch {
+        throw GolfCourseAPIError.decodingFailed(error)
     }
 }

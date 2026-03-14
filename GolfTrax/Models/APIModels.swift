@@ -5,6 +5,16 @@ import Foundation
 struct APICourseSearchResponse: Decodable, Sendable {
     let courses: [APICourse]
     let metadata: APIMetadata?
+
+    nonisolated init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        courses = try container.decode([APICourse].self, forKey: .courses)
+        metadata = try container.decodeIfPresent(APIMetadata.self, forKey: .metadata)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case courses, metadata
+    }
 }
 
 struct APIMetadata: Decodable, Sendable {
@@ -49,14 +59,14 @@ struct APITees: Decodable, Sendable {
     let female: [APITeeBox]?
 
     /// All tees combined (male + female), deduplicated by name.
-    var all: [APITeeBox] {
+    nonisolated var all: [APITeeBox] {
         var combined: [APITeeBox] = []
         if let male { combined.append(contentsOf: male) }
         if let female { combined.append(contentsOf: female) }
         return combined
     }
 
-    var isEmpty: Bool {
+    nonisolated var isEmpty: Bool {
         (male?.isEmpty ?? true) && (female?.isEmpty ?? true)
     }
 }
@@ -99,25 +109,25 @@ struct APITeeBox: Codable, Sendable {
     }
 
     /// Front 9 total yardage from hole-by-hole data.
-    var frontYardage: Int {
+    nonisolated var frontYardage: Int {
         guard let holes, holes.count >= 9 else { return 0 }
         return holes.prefix(9).reduce(0) { $0 + ($1.yardage ?? 0) }
     }
 
     /// Back 9 total yardage from hole-by-hole data.
-    var backYardage: Int {
+    nonisolated var backYardage: Int {
         guard let holes, holes.count >= 18 else { return 0 }
         return holes.dropFirst(9).prefix(9).reduce(0) { $0 + ($1.yardage ?? 0) }
     }
 
     /// Front 9 par from hole-by-hole data.
-    var frontPar: Int {
+    nonisolated var frontPar: Int {
         guard let holes, holes.count >= 9 else { return parTotal.map { $0 / 2 } ?? 36 }
         return holes.prefix(9).reduce(0) { $0 + ($1.par ?? 0) }
     }
 
     /// Back 9 par from hole-by-hole data.
-    var backPar: Int {
+    nonisolated var backPar: Int {
         guard let holes, holes.count >= 18 else { return parTotal.map { $0 / 2 } ?? 36 }
         return holes.dropFirst(9).prefix(9).reduce(0) { $0 + ($1.par ?? 0) }
     }

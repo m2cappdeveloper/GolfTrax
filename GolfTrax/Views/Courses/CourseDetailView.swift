@@ -13,7 +13,6 @@ struct CourseDetailView: View {
     var body: some View {
         List {
             Section("Info") {
-                let count = course.setCount
                 LabeledContent("Holes") {
                     Text("\(course.numberOfHoles)")
                 }
