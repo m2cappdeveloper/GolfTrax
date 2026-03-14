@@ -15,6 +15,8 @@ final class Friend {
     var bestScore: Int?
     var currentWeekStreak: Int
     var earnedBadgeCount: Int
+    var totalPracticeSessions: Int?
+    var practiceSessionsThisWeek: Int?
     var addedDate: Date
     var lastFetched: Date
 
@@ -33,7 +35,9 @@ final class Friend {
         averageScore: Double? = nil,
         bestScore: Int? = nil,
         currentWeekStreak: Int = 0,
-        earnedBadgeCount: Int = 0
+        earnedBadgeCount: Int = 0,
+        totalPracticeSessions: Int? = nil,
+        practiceSessionsThisWeek: Int? = nil
     ) {
         self.id = UUID()
         self.cloudRecordName = cloudRecordName
@@ -47,6 +51,8 @@ final class Friend {
         self.bestScore = bestScore
         self.currentWeekStreak = currentWeekStreak
         self.earnedBadgeCount = earnedBadgeCount
+        self.totalPracticeSessions = totalPracticeSessions
+        self.practiceSessionsThisWeek = practiceSessionsThisWeek
         self.addedDate = Date()
         self.lastFetched = Date()
     }
@@ -61,7 +67,9 @@ final class Friend {
         averageScore: Double?,
         bestScore: Int?,
         currentWeekStreak: Int,
-        earnedBadgeCount: Int
+        earnedBadgeCount: Int,
+        totalPracticeSessions: Int,
+        practiceSessionsThisWeek: Int
     ) {
         self.displayName = displayName
         self.handicapIndex = handicapIndex
@@ -72,6 +80,8 @@ final class Friend {
         self.bestScore = bestScore
         self.currentWeekStreak = currentWeekStreak
         self.earnedBadgeCount = earnedBadgeCount
+        self.totalPracticeSessions = totalPracticeSessions
+        self.practiceSessionsThisWeek = practiceSessionsThisWeek
         self.lastFetched = Date()
     }
 }

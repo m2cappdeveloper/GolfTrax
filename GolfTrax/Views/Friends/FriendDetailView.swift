@@ -58,6 +58,11 @@ struct FriendDetailView: View {
                 }
             }
 
+            Section("Practice") {
+                LabeledContent("Total Sessions", value: "\(friend.totalPracticeSessions ?? 0)")
+                LabeledContent("This Week", value: "\(friend.practiceSessionsThisWeek ?? 0)")
+            }
+
             Section("Achievements") {
                 LabeledContent("Badges Earned") {
                     Text("\(friend.earnedBadgeCount) / \(Achievement.allCases.count)")
@@ -118,7 +123,9 @@ struct FriendDetailView: View {
                     averageScore: record.optionalDouble(for: "averageScore"),
                     bestScore: record.optionalInt(for: "bestScore"),
                     currentWeekStreak: record.integer(for: "currentWeekStreak"),
-                    earnedBadgeCount: record.integer(for: "earnedBadgeCount")
+                    earnedBadgeCount: record.integer(for: "earnedBadgeCount"),
+                    totalPracticeSessions: record.integer(for: "totalPracticeSessions"),
+                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek")
                 )
             }
         } catch {

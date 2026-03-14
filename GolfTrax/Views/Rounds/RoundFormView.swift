@@ -255,6 +255,7 @@ struct RoundFormView: View {
 
         // Publish updated profile to CloudKit (fire-and-forget)
         let updatedAchievements = (try? modelContext.fetch(FetchDescriptor<EarnedAchievement>())) ?? []
+        let practiceSessionsToPublish = (try? modelContext.fetch(FetchDescriptor<PracticeSession>())) ?? []
         let profileToPublish = profile
         let roundsToPublish = allRounds
         let achievementsToPublish = updatedAchievements
@@ -262,6 +263,7 @@ struct RoundFormView: View {
             await ProfilePublisher.publish(
                 profile: profileToPublish,
                 rounds: roundsToPublish,
+                practiceSessions: practiceSessionsToPublish,
                 achievements: achievementsToPublish
             )
         }

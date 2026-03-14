@@ -5,6 +5,7 @@ struct MainTabView: View {
     @Query private var profiles: [UserProfile]
     @Query private var rounds: [Round]
     @Query private var achievements: [EarnedAchievement]
+    @Query private var practiceSessions: [PracticeSession]
 
     var body: some View {
         TabView {
@@ -38,6 +39,7 @@ struct MainTabView: View {
         await ProfilePublisher.publish(
             profile: profile,
             rounds: rounds,
+            practiceSessions: practiceSessions,
             achievements: achievements
         )
     }

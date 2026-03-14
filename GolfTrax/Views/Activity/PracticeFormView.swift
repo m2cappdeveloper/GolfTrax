@@ -130,6 +130,21 @@ struct PracticeFormView: View {
             profile.totalXP += badge.xpReward
         }
 
+        // Publish updated profile to CloudKit (fire-and-forget)
+        let updatedAchievements = (try? modelContext.fetch(FetchDescriptor<EarnedAchievement>())) ?? []
+        let profileToPublish = profile
+        let roundsToPublish = allRounds
+        let sessionsToPublish = allSessions
+        let achievementsToPublish = updatedAchievements
+        Task {
+            await ProfilePublisher.publish(
+                profile: profileToPublish,
+                rounds: roundsToPublish,
+                practiceSessions: sessionsToPublish,
+                achievements: achievementsToPublish
+            )
+        }
+
         dismiss()
     }
 }

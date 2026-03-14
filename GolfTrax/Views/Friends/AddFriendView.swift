@@ -15,9 +15,11 @@ struct AddFriendView: View {
 
     private var profile: UserProfile? { profiles.first }
 
+    // TODO: Restore self-friend check after testing
     private var isOwnCode: Bool {
-        guard let profile else { return false }
-        return inviteCode.uppercased() == profile.inviteCode.uppercased()
+        return false
+//        guard let profile else { return false }
+//        return inviteCode.uppercased() == profile.inviteCode.uppercased()
     }
 
     private var isAlreadyFriend: Bool {
@@ -83,6 +85,7 @@ struct AddFriendView: View {
                             LabeledContent("Handicap", value: String(format: "%.1f", hcp))
                         }
                         LabeledContent("Total Rounds", value: "\(found.totalRounds)")
+                        LabeledContent("Practice Sessions", value: "\(found.totalPracticeSessions ?? 0)")
                         LabeledContent("Badges Earned", value: "\(found.earnedBadgeCount)")
 
                         Button("Add Friend") {
@@ -129,7 +132,9 @@ struct AddFriendView: View {
                     averageScore: record.optionalDouble(for: "averageScore"),
                     bestScore: record.optionalInt(for: "bestScore"),
                     currentWeekStreak: record.integer(for: "currentWeekStreak"),
-                    earnedBadgeCount: record.integer(for: "earnedBadgeCount")
+                    earnedBadgeCount: record.integer(for: "earnedBadgeCount"),
+                    totalPracticeSessions: record.integer(for: "totalPracticeSessions"),
+                    practiceSessionsThisWeek: record.integer(for: "practiceSessionsThisWeek")
                 )
             } else {
                 errorMessage = "No user found with code \(inviteCode)."
@@ -153,7 +158,9 @@ struct AddFriendView: View {
             averageScore: data.averageScore,
             bestScore: data.bestScore,
             currentWeekStreak: data.currentWeekStreak,
-            earnedBadgeCount: data.earnedBadgeCount
+            earnedBadgeCount: data.earnedBadgeCount,
+            totalPracticeSessions: data.totalPracticeSessions,
+            practiceSessionsThisWeek: data.practiceSessionsThisWeek
         )
         modelContext.insert(friend)
         dismiss()
@@ -172,4 +179,6 @@ struct FoundProfileData {
     let bestScore: Int?
     let currentWeekStreak: Int
     let earnedBadgeCount: Int
+    let totalPracticeSessions: Int?
+    let practiceSessionsThisWeek: Int?
 }

@@ -39,7 +39,6 @@ struct GamificationService {
     /// Returns nil if fewer than 3 qualifying differentials.
     static func handicapIndex(from rounds: [Round]) -> Double? {
         let sorted = rounds
-            .filter { !$0.isSimulatorRound }
             .sorted { $0.date > $1.date }
 
         let recentRounds = Array(sorted.prefix(20))
@@ -68,11 +67,11 @@ struct GamificationService {
 
     /// Determine the handicap trend by comparing current vs previous handicap.
     static func handicapTrend(from rounds: [Round]) -> HandicapTrend {
-        let nonSim = rounds.filter { !$0.isSimulatorRound }.sorted { $0.date > $1.date }
-        guard nonSim.count >= 6 else { return .insufficientData }
+        let sorted = rounds.sorted { $0.date > $1.date }
+        guard sorted.count >= 6 else { return .insufficientData }
 
-        let currentHcp = handicapIndex(from: Array(nonSim))
-        let previousRounds = Array(nonSim.dropFirst(1))
+        let currentHcp = handicapIndex(from: Array(sorted))
+        let previousRounds = Array(sorted.dropFirst(1))
         let previousHcp = handicapIndex(from: previousRounds)
 
         guard let current = currentHcp, let previous = previousHcp else {
@@ -166,49 +165,47 @@ struct GamificationService {
     }
 
     static func isAchievementEarned(_ achievement: Achievement, rounds: [Round], practiceSessions: [PracticeSession] = []) -> Bool {
-        let nonSim = rounds.filter { !$0.isSimulatorRound }
-
         switch achievement {
         case .firstRound:
-            return nonSim.count >= 1
+            return rounds.count >= 1
         case .tenRounds:
-            return nonSim.count >= 10
+            return rounds.count >= 10
         case .twentyFiveRounds:
-            return nonSim.count >= 25
+            return rounds.count >= 25
         case .fiftyRounds:
-            return nonSim.count >= 50
+            return rounds.count >= 50
         case .hundredRounds:
-            return nonSim.count >= 100
+            return rounds.count >= 100
 
         case .underPar:
-            return nonSim.contains { ($0.scoreRelativeToPar ?? 1) < 0 }
+            return rounds.contains { ($0.scoreRelativeToPar ?? 1) < 0 }
         case .evenPar:
-            return nonSim.contains { $0.scoreRelativeToPar == 0 }
+            return rounds.contains { $0.scoreRelativeToPar == 0 }
         case .personalBest:
-            return hasAnyPersonalBest(rounds: nonSim)
+            return hasAnyPersonalBest(rounds: rounds)
         case .bogeyBreaker:
-            return nonSim.filter { $0.roundType == .eighteenHoles }.contains { $0.totalScore < 90 }
+            return rounds.filter { $0.roundType == .eighteenHoles }.contains { $0.totalScore < 90 }
         case .singleDigitHandicap:
-            if let hcp = handicapIndex(from: nonSim) { return hcp < 10.0 }
+            if let hcp = handicapIndex(from: rounds) { return hcp < 10.0 }
             return false
 
         case .weekendWarrior:
-            return hasWeekendStreak(rounds: nonSim, weeks: 4)
+            return hasWeekendStreak(rounds: rounds, weeks: 4)
         case .monthlyRegular:
-            return hasMonthlyStreak(rounds: nonSim, months: 6)
+            return hasMonthlyStreak(rounds: rounds, months: 6)
         case .allWeatherGolfer:
-            let allConditions = Set(nonSim.flatMap { $0.weatherConditions })
+            let allConditions = Set(rounds.flatMap { $0.weatherConditions })
             return allConditions.count >= 4
 
         case .trendingDown:
-            return hasHandicapDowntrend(rounds: nonSim)
+            return hasHandicapDowntrend(rounds: rounds)
         case .puttMaster:
-            return hasPuttMasterQualification(rounds: nonSim)
+            return hasPuttMasterQualification(rounds: rounds)
 
         case .courseCollector5:
-            return uniqueCourseCount(rounds: nonSim) >= 5
+            return uniqueCourseCount(rounds: rounds) >= 5
         case .courseCollector10:
-            return uniqueCourseCount(rounds: nonSim) >= 10
+            return uniqueCourseCount(rounds: rounds) >= 10
 
         // Practice achievements
         case .firstPractice:
@@ -324,8 +321,7 @@ struct GamificationService {
         let priorRounds = allRounds.filter {
             $0.id != round.id &&
             $0.course?.id == courseID &&
-            $0.roundType == round.roundType &&
-            !$0.isSimulatorRound
+            $0.roundType == round.roundType
         }
         guard let previousBest = priorRounds.map(\.totalScore).min() else { return false }
         return round.totalScore < previousBest

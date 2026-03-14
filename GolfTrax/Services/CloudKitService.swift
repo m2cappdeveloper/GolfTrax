@@ -67,7 +67,9 @@ actor CloudKitService {
         averageScore: Double?,
         bestScore: Int?,
         currentWeekStreak: Int,
-        earnedBadgeCount: Int
+        earnedBadgeCount: Int,
+        totalPracticeSessions: Int,
+        practiceSessionsThisWeek: Int
     ) async throws -> String {
         let record: CKRecord
 
@@ -94,6 +96,8 @@ actor CloudKitService {
         record["bestScore"] = bestScore as CKRecordValue?
         record["currentWeekStreak"] = currentWeekStreak as CKRecordValue
         record["earnedBadgeCount"] = earnedBadgeCount as CKRecordValue
+        record["totalPracticeSessions"] = totalPracticeSessions as CKRecordValue
+        record["practiceSessionsThisWeek"] = practiceSessionsThisWeek as CKRecordValue
         record["lastUpdated"] = Date() as CKRecordValue
 
         let savedRecord = try await publicDB.save(record)
@@ -288,6 +292,7 @@ struct ProfilePublisher {
     static func publish(
         profile: UserProfile,
         rounds: [Round],
+        practiceSessions: [PracticeSession],
         achievements: [EarnedAchievement]
     ) async {
         guard !profile.name.isEmpty else { return }
@@ -297,21 +302,21 @@ struct ProfilePublisher {
         let service = CloudKitService.shared
         guard await service.isCloudAvailable() else { return }
 
-        let nonSimRounds = rounds.filter { !$0.isSimulatorRound }
-
         do {
             let recordName = try await service.publishProfile(
                 existingRecordName: profile.cloudRecordName.isEmpty ? nil : profile.cloudRecordName,
                 inviteCode: profile.inviteCode,
                 displayName: profile.name,
-                handicapIndex: GamificationService.handicapIndex(from: nonSimRounds),
+                handicapIndex: GamificationService.handicapIndex(from: rounds),
                 level: profile.level,
                 totalXP: profile.totalXP,
-                totalRounds: nonSimRounds.count,
-                averageScore: GamificationService.averageScore18(rounds: nonSimRounds),
-                bestScore: GamificationService.bestScore18(rounds: nonSimRounds),
-                currentWeekStreak: GamificationService.currentWeekStreak(rounds: nonSimRounds),
-                earnedBadgeCount: achievements.count
+                totalRounds: rounds.count,
+                averageScore: GamificationService.averageScore18(rounds: rounds),
+                bestScore: GamificationService.bestScore18(rounds: rounds),
+                currentWeekStreak: GamificationService.currentWeekStreak(rounds: rounds),
+                earnedBadgeCount: achievements.count,
+                totalPracticeSessions: practiceSessions.count,
+                practiceSessionsThisWeek: practiceThisWeek(practiceSessions)
             )
 
             if profile.cloudRecordName.isEmpty || profile.cloudRecordName != recordName {
@@ -320,5 +325,13 @@ struct ProfilePublisher {
         } catch {
             print("CloudKit publish failed: \(error.localizedDescription)")
         }
+    }
+
+    private static func practiceThisWeek(_ sessions: [PracticeSession]) -> Int {
+        let calendar = Calendar.current
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else {
+            return 0
+        }
+        return sessions.filter { $0.date >= weekStart }.count
     }
 }
