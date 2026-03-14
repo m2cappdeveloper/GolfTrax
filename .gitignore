@@ -17,6 +17,9 @@ Pods/
 *.swp
 *~
 
+# API Keys
+GolfTrax/Config/APIKeys.swift
+
 # IDE
 *.pbxuser
 !default.pbxuser
